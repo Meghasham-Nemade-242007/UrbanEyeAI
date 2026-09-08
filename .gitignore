@@ -1,0 +1,82 @@
+# Environment & Secret Credentials
+.env
+.env.local
+.env.*.local
+
+# Python Bytecode & Cache Files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# SQLite Database Files
+backend/*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded MP4 Videos (Ignore raw uploads, keep folder)
+videos/*
+!videos/.gitkeep
+
+# Generated Visual Evidence Frames (Ignore output frames, keep folder structure)
+evidence/road_damage/*
+!evidence/road_damage/.gitkeep
+evidence/waterlogging/*
+!evidence/waterlogging/.gitkeep
+evidence/traffic/*
+!evidence/traffic/.gitkeep
+
+# Log & Temporary Files
+*.log
+logs/
+*.tmp
+*.bak
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+.gemini/
+
+# Frontend / Node.js
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Debug Files
+workflow_result_debug.json

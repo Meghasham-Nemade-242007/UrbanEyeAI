@@ -1,0 +1,19 @@
+{
+  "route_id": "pune_bus_route_01",
+  "route_name": "Route 101: Shivajinagar Bus Stand to Kothrud Corridor",
+  "city": "Pune, Maharashtra, India",
+  "description": "Simulated GPS telemetry data collected during public transit bus operation",
+  "waypoints": [
+    {"timestamp_sec": 0, "formatted_time": "00:00:00", "latitude": 18.5308, "longitude": 73.8475, "location_name": "Shivajinagar Bus Station"},
+    {"timestamp_sec": 30, "formatted_time": "00:00:30", "latitude": 18.5285, "longitude": 73.8462, "location_name": "Modern College Chowk"},
+    {"timestamp_sec": 60, "formatted_time": "00:01:00", "latitude": 18.5250, "longitude": 73.8445, "location_name": "Fergusson College Road"},
+    {"timestamp_sec": 90, "formatted_time": "00:01:30", "latitude": 18.5215, "longitude": 73.8428, "location_name": "FC Road Central"},
+    {"timestamp_sec": 120, "formatted_time": "00:02:00", "latitude": 18.5180, "longitude": 73.8410, "location_name": "Deccan Gymkhana Bus Stop"},
+    {"timestamp_sec": 150, "formatted_time": "00:02:30", "latitude": 18.5155, "longitude": 73.8375, "location_name": "Karve Road - Garware Station"},
+    {"timestamp_sec": 180, "formatted_time": "00:03:00", "latitude": 18.5130, "longitude": 73.8335, "location_name": "Nal Stop Junction"},
+    {"timestamp_sec": 210, "formatted_time": "00:03:30", "latitude": 18.5105, "longitude": 73.8290, "location_name": "Anand Nagar Bus Depot"},
+    {"timestamp_sec": 240, "formatted_time": "00:04:00", "latitude": 18.5080, "longitude": 73.8245, "location_name": "Ideal Colony Chowk"},
+    {"timestamp_sec": 270, "formatted_time": "00:04:30", "latitude": 18.5055, "longitude": 73.8200, "location_name": "Kothrud Depot"},
+    {"timestamp_sec": 300, "formatted_time": "00:05:00", "latitude": 18.5030, "longitude": 73.8155, "location_name": "Chandani Chowk Flyover"}
+  ]
+}
