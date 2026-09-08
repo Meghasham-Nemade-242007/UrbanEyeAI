@@ -161,6 +161,12 @@ def process_video(video_record):
         logger.error("Error during video processing loop: %s", str(e), exc_info=True)
         update_video_status(video_id, "error")
         cap.release()
+        try:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+                logger.info("Deleted raw video file %s after processing error", filepath)
+        except Exception:
+            pass
         return
 
     cap.release()
@@ -214,6 +220,14 @@ def process_video(video_record):
     video_record["fps"] = fps
     video_record["total_frames"] = total_frames
     update_video_status(video_id, "completed", processed_frames=total_frames)
+
+    # Clean up the raw video file from disk
+    try:
+        if os.path.exists(filepath):
+            os.remove(filepath)
+            logger.info("Successfully deleted raw video file %s to save disk space", filepath)
+    except Exception as e:
+        logger.error("Failed to delete video file %s: %s", filepath, str(e))
 
     logger.info("Successfully processed video ID %s (%d events saved)", video_id, len(grouped_events))
 
