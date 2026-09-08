@@ -4,7 +4,6 @@ import UploadLanding from './components/UploadLanding';
 import SummaryCards from './components/SummaryCards';
 import DetectionFeed from './components/DetectionFeed';
 import GisMap from './components/GisMap';
-import VideoPlayerSync from './components/VideoPlayerSync';
 import EvidenceModal from './components/EvidenceModal';
 import { API } from './services/api';
 
@@ -68,9 +67,6 @@ export default function App() {
                         <button className={`tab-btn ${activeTab === 'map' ? 'active' : ''}`} onClick={() => setActiveTab('map')}>
                             <i className="fa-solid fa-map-location-dot"></i> Interactive GIS Route Map
                         </button>
-                        <button className={`tab-btn ${activeTab === 'video' ? 'active' : ''}`} onClick={() => setActiveTab('video')}>
-                            <i className="fa-solid fa-video"></i> Synchronized Video Player
-                        </button>
                     </nav>
 
                     {activeTab === 'feed' && (
@@ -82,13 +78,6 @@ export default function App() {
 
                     {activeTab === 'map' && (
                         <GisMap detections={detections} />
-                    )}
-
-                    {activeTab === 'video' && videoDetails && (
-                        <VideoPlayerSync 
-                            videoDetails={videoDetails} 
-                            detections={detections} 
-                        />
                     )}
                 </>
             )}
