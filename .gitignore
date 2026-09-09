@@ -80,3 +80,6 @@ yarn-error.log*
 
 # Debug Files
 workflow_result_debug.json
+
+# Tool & AI spec directories
+.kiro/
