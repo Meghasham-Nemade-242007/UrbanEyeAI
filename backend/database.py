@@ -185,14 +185,14 @@ def get_summary_stats(video_id=None):
         cursor.execute("SELECT COUNT(*) as cnt FROM detections WHERE event_type = 'traffic_density' AND video_id = ?", (video_id,))
         traffic_events_count = cursor.fetchone()["cnt"]
         
-        # Query latest traffic density event for video, default to LOW
-        cursor.execute("SELECT density, vehicle_count FROM detections WHERE event_type = 'traffic_density' AND video_id = ? ORDER BY timestamp_seconds DESC LIMIT 1", (video_id,))
+        # Query latest traffic density event for video
+        cursor.execute("SELECT density, vehicle_count FROM detections WHERE event_type = 'traffic_density' AND vehicle_count > 0 AND video_id = ? ORDER BY timestamp_seconds DESC LIMIT 1", (video_id,))
         latest_traffic_row = cursor.fetchone()
         
         if latest_traffic_row and latest_traffic_row["density"]:
             latest_traffic_density = latest_traffic_row["density"].upper()
         else:
-            latest_traffic_density = "LOW"
+            latest_traffic_density = "NOT AVAILABLE"
         
         cursor.execute("SELECT duration_seconds FROM videos WHERE id = ?", (video_id,))
         dur_row = cursor.fetchone()
@@ -207,15 +207,15 @@ def get_summary_stats(video_id=None):
         cursor.execute("SELECT COUNT(*) as cnt FROM detections WHERE event_type = 'waterlogging'")
         waterlogging_count = cursor.fetchone()["cnt"]
         
-        cursor.execute("SELECT COUNT(*) as cnt FROM detections WHERE event_type = 'traffic_density'")
+        cursor.execute("SELECT COUNT(*) as cnt FROM detections WHERE event_type = 'traffic_density' AND vehicle_count > 0")
         traffic_events_count = cursor.fetchone()["cnt"]
         
-        cursor.execute("SELECT density, vehicle_count FROM detections WHERE event_type = 'traffic_density' ORDER BY timestamp_seconds DESC LIMIT 1")
+        cursor.execute("SELECT density, vehicle_count FROM detections WHERE event_type = 'traffic_density' AND vehicle_count > 0 ORDER BY timestamp_seconds DESC LIMIT 1")
         latest_traffic_row = cursor.fetchone()
         if latest_traffic_row and latest_traffic_row["density"]:
             latest_traffic_density = latest_traffic_row["density"].upper()
         else:
-            latest_traffic_density = "LOW"
+            latest_traffic_density = "NOT AVAILABLE"
         
         cursor.execute("SELECT SUM(duration_seconds) as total_dur FROM videos WHERE status = 'completed'")
         total_duration_row = cursor.fetchone()

@@ -15,9 +15,9 @@ WATERLOGGING_MODEL = os.getenv("WATERLOGGING_MODEL", "waterlogging/2")
 TRAFFIC_DENSITY_MODEL = os.getenv("TRAFFIC_DENSITY_MODEL", "traffic-density-izacs/2")
 
 # Model Detection Thresholds
-ROAD_DAMAGE_CONF = float(os.getenv("ROAD_DAMAGE_CONF", "0.45"))
-WATERLOGGING_CONF = float(os.getenv("WATERLOGGING_CONF", "0.40"))
-TRAFFIC_CONF = float(os.getenv("TRAFFIC_CONF", "0.35"))
+ROAD_DAMAGE_CONF = float(os.getenv("ROAD_DAMAGE_CONF", "0.25"))
+WATERLOGGING_CONF = float(os.getenv("WATERLOGGING_CONF", "0.25"))
+TRAFFIC_CONF = float(os.getenv("TRAFFIC_CONF", "0.30"))
 
 # Processing Parameters
 PROCESS_EVERY_N_FRAMES = int(os.getenv("PROCESS_EVERY_N_FRAMES", "30"))

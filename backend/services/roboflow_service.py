@@ -4,7 +4,14 @@ import requests
 import logging
 import os
 import numpy as np
-from inference_sdk import InferenceHTTPClient, InferenceConfiguration
+try:
+    from inference_sdk import InferenceHTTPClient, InferenceConfiguration
+    HAS_INFERENCE_SDK = True
+except (ImportError, Exception):
+    HAS_INFERENCE_SDK = False
+    InferenceHTTPClient = None
+    InferenceConfiguration = None
+
 from backend.config import (
     ROBOFLOW_API_KEY,
     ROAD_DAMAGE_MODEL,
@@ -23,21 +30,25 @@ class RoboflowService:
         self.api_url = "https://detect.roboflow.com"
         self.serverless_url = "https://serverless.roboflow.com"
         
-        # New Inference Client for Custom Workflows
-        # Uses the user's specific API key provided for the workflow
-        self.workflow_client = InferenceHTTPClient(
-            api_url="https://serverless.roboflow.com",
-            api_key=os.getenv("ROBOFLOW_WORKFLOW_API_KEY", "osF2KgLVQHvrL86AAlpk")
-        ).configure(InferenceConfiguration(
-            api_key_transport="header"
-        ))
+        # New Inference Client for Custom Workflows (if inference_sdk is available)
+        self.workflow_client = None
+        if HAS_INFERENCE_SDK:
+            try:
+                self.workflow_client = InferenceHTTPClient(
+                    api_url="https://serverless.roboflow.com",
+                    api_key=os.getenv("ROBOFLOW_WORKFLOW_API_KEY", "osF2KgLVQHvrL86AAlpk")
+                ).configure(InferenceConfiguration(
+                    api_key_transport="header"
+                ))
+            except Exception as e:
+                logger.warning("Could not initialize InferenceHTTPClient: %s", str(e))
 
     def _encode_image(self, image_np):
         """Converts BGR OpenCV numpy frame into base64 string for REST API."""
         _, buffer = cv2.imencode(".jpg", image_np)
         return base64.b64encode(buffer).decode("utf-8")
 
-    def infer_image(self, image_np, model_id, confidence_threshold=0.3):
+    def infer_image(self, image_np, model_id, confidence_threshold=0.25):
         """
         Sends an image frame to Roboflow API endpoint.
         Returns model predictions or empty dict if key missing/invalid.
@@ -48,24 +59,25 @@ class RoboflowService:
 
         try:
             img_b64 = self._encode_image(image_np)
-            url = f"{self.api_url}/{model_id}?api_key={self.api_key}&confidence={int(confidence_threshold * 100)}"
+            conf_val = max(10, int(confidence_threshold * 100))
+            url = f"{self.api_url}/{model_id}?api_key={self.api_key}&confidence={conf_val}"
             response = requests.post(
                 url,
                 data=img_b64,
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
-                timeout=4.0
+                timeout=12.0
             )
 
             if response.status_code == 200:
                 return response.json()
             else:
                 # Try serverless url fallback
-                url_alt = f"{self.serverless_url}/{model_id}?api_key={self.api_key}"
+                url_alt = f"{self.serverless_url}/{model_id}?api_key={self.api_key}&confidence={conf_val}"
                 response_alt = requests.post(
                     url_alt,
                     data=img_b64,
                     headers={"Content-Type": "application/x-www-form-urlencoded"},
-                    timeout=4.0
+                    timeout=12.0
                 )
                 if response_alt.status_code == 200:
                     return response_alt.json()
@@ -79,22 +91,48 @@ class RoboflowService:
 
     def detect_road_damage(self, image_np):
         """
-        Detects road damage using the user's custom general-segmentation-api workflow via inference_sdk.
+        Detects road damage using Roboflow models/workflows.
+        Extracts and returns ALL potholes and cracks present in the frame.
         """
-        try:
-            # Run the specific workflow
-            result = self.workflow_client.run_workflow(
-                workspace_name="meghasham-nemade",
-                workflow_id="general-segmentation-api",
-                images={"image": image_np},
-                parameters={
-                    "classes": "pothole, Alligator, Edge Cracking, Lateral-Crack, Longitudinal-Crack"
-                },
-                use_cache=True
-            )
-        except Exception as e:
-            logger.error(f"Workflow API call failed: {e}")
-            return []
+        result = None
+        if self.workflow_client:
+            try:
+                result = self.workflow_client.run_workflow(
+                    workspace_name="meghasham-nemade",
+                    workflow_id="general-segmentation-api",
+                    images={"image": image_np},
+                    parameters={
+                        "classes": "pothole, Alligator, Edge Cracking, Lateral-Crack, Longitudinal-Crack"
+                    },
+                    use_cache=True
+                )
+            except Exception as e:
+                logger.debug(f"Workflow API call failed: {e}")
+                result = None
+
+        if result is None:
+            # Direct Roboflow REST endpoint
+            res = self.infer_image(image_np, ROAD_DAMAGE_MODEL, ROAD_DAMAGE_CONF)
+            predictions = res.get("predictions", [])
+            detections = []
+            for p in predictions:
+                conf = p.get("confidence", 0.0)
+                if conf >= ROAD_DAMAGE_CONF:
+                    cls_name = p.get("class", "pothole").lower()
+                    subtype = "pothole" if "pothole" in cls_name else ("crack" if "crack" in cls_name or "alligator" in cls_name else cls_name)
+                    bbox = {
+                        "x": float(p.get("x", 0)),
+                        "y": float(p.get("y", 0)),
+                        "width": float(p.get("width", 0)),
+                        "height": float(p.get("height", 0))
+                    }
+                    detections.append({
+                        "event_type": "road_damage",
+                        "subtype": subtype,
+                        "confidence": round(conf, 4),
+                        "bbox": bbox
+                    })
+            return detections
 
         # Workflows return varying structures. Extract predictions robustly.
         if isinstance(result, list) and len(result) > 0:
@@ -207,11 +245,11 @@ class RoboflowService:
         vehicles = [p for p in predictions if any(v in p.get("class", "").lower() for v in vehicle_classes) and p.get("confidence", 0) >= TRAFFIC_CONF]
         vehicle_count = len(vehicles)
 
-        # Accurately classify traffic density based on vehicle count
+        # If no vehicles are detected, do NOT store or display any traffic frame
         if vehicle_count == 0:
-            density = "LOW"
-            conf = 0.95
-        elif vehicle_count <= 4:
+            return []
+
+        if vehicle_count <= 4:
             density = "LOW"
             conf = round(max([p.get("confidence", 0.8) for p in vehicles]), 4)
         elif vehicle_count <= 10:
@@ -224,16 +262,24 @@ class RoboflowService:
             density = "SEVERE"
             conf = round(max([p.get("confidence", 0.8) for p in vehicles]), 4)
 
-        h, w = image_np.shape[:2]
-        bbox = {"x": w / 2.0, "y": h / 2.0, "width": w * 0.6, "height": h * 0.5}
-
-        return [{
-            "event_type": "traffic_density",
-            "subtype": f"Traffic ({density})",
-            "confidence": conf,
-            "vehicle_count": vehicle_count,
-            "density": density,
-            "bbox": bbox
-        }]
+        # Generate detection entry for each vehicle present so they are highlighted in the frame
+        results = []
+        for v in vehicles:
+            v_conf = v.get("confidence", 0.0)
+            v_cls = v.get("class", "vehicle").capitalize()
+            results.append({
+                "event_type": "traffic_density",
+                "subtype": f"{v_cls} ({density})",
+                "confidence": round(v_conf, 4),
+                "vehicle_count": vehicle_count,
+                "density": density,
+                "bbox": {
+                    "x": float(v.get("x", 0)),
+                    "y": float(v.get("y", 0)),
+                    "width": float(v.get("width", 0)),
+                    "height": float(v.get("height", 0))
+                }
+            })
+        return results
 
 roboflow_service = RoboflowService()

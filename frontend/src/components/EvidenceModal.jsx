@@ -16,8 +16,14 @@ export default function EvidenceModal({ detection, onClose }) {
                 </h3>
 
                 <div className="modal-grid">
-                    <div className="modal-img-container">
-                        <img src={detection.evidence_frame_path} alt="Evidence Frame" />
+                    <div>
+                        <div className="modal-img-container">
+                            <img src={detection.evidence_frame_path} alt="Evidence Frame" />
+                        </div>
+                        <div style={{ marginTop: '10px', fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: '#f1f5f9', padding: '6px 12px', borderRadius: '6px' }}>
+                            <i className="fa-solid fa-layer-group" style={{ color: '#0284c7' }}></i>
+                            <span>All defects present in this frame (potholes, cracks, waterlogging) are clearly marked and bordered.</span>
+                        </div>
                     </div>
 
                     <div className="modal-meta-list">
